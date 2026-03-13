@@ -1,0 +1,267 @@
+<!DOCTYPE html> <html lang="zh-TW"> <head>
+    <meta charset="UTF-8"> <meta name="viewport" content="width=device-width, initial-scale=1.0"> <title>給妳的一封信</title> <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        /* 整體網頁背景設定 */
+        body {
+            background-color: #ffdde1; /* 初始背景顏色：粉紅色 */
+            margin: 0; /* 移除邊距 */
+            height: 100vh; /* 高度撐滿螢幕 */
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; /* 設定跨平台字體 */
+            text-align: center; /* 文字置中 */
+            overflow: hidden; /* 隱藏捲軸，避免效果亂跑 */
+            position: relative; /* 作為絕對定位的基準 */
+            transition: background-color 1.5s ease; /* 背景變色時平滑過度 */
+        }
+
+        /* 被拒絕後的主題樣式 */
+        body.rejected { background-color: #001f3f; } /* 背景變為深藍黑色 */
+
+        /* 中間的大愛心背景 */
+        .big-heart {
+            position: absolute; /* 絕對定位 */
+            top: 50%; /* 垂直置中 */
+            left: 50%; /* 水平置中 */
+            transform: translate(-50%, -50%); /* 修正中心點 */
+            font-size: 80vh; /* 根據螢幕高度縮放大小 */
+            color: rgba(255, 0, 0, 0.15); /* 透明紅色 */
+            z-index: -1; /* 放在文字後層 */
+            user-select: none; /* 防止被選取 */
+            transition: color 1.5s ease; /* 變色平滑過度 */
+        }
+
+        /* 拒絕後愛心變色 */
+        body.rejected .big-heart { color: rgba(255, 0, 0, 0.3); }
+
+        /* 內容容器 */
+        .container { z-index: 1; width: 100%; height: 100vh; position: relative; }
+
+        /* 標題樣式 */
+        h1 { color: #d81b60; font-size: 2.2em; transition: color 1.5s ease; margin: 0; }
+        body.rejected h1 { color: #ff6b81; } /* 拒絕後標題顏色變淺紅 */
+
+        /* 初始標題位置 */
+        #title { position: absolute; top: 15%; left: 50%; transform: translateX(-50%); width: 90%; }
+
+        /* 通用按鈕樣式 */
+        button {
+            background-color: #ff4081; /* 初始粉紅按鈕 */
+            color: white; /* 白色文字 */
+            border: none; /* 移除邊框 */
+            padding: 15px 30px; /* 按鈕內距 */
+            font-size: 1.1em; /* 文字大小 */
+            border-radius: 30px; /* 圓角設定 */
+            cursor: pointer; /* 滑鼠移入顯示手型 */
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); /* 輕微陰影 */
+            transition: all 0.3s; /* 動畫平滑 */
+        }
+
+        /* 需求 1：拒絕按鈕要是灰色 */
+        .btn-no { background-color: #9e9e9e !important; } /* 強制設定為灰色 */
+
+        /* 第一個繼續按鈕，精準置中 */
+        #btn-start { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+
+        /* 告白文字顯示區 */
+        #message {
+            position: absolute;
+            top: 35%; /* 位於愛心上方 */
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 1.3em;
+            color: #4a4a4a; 
+            line-height: 1.6; /* 行高增加閱讀感 */
+            width: 85%;
+            max-width: 500px;
+        }
+
+        /* 繼續按鈕位置 */
+        #btn-next { position: absolute; bottom: 15%; left: 50%; transform: translateX(-50%); }
+
+        /* 最後選擇區塊 */
+        #final-section { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 100%; }
+
+        /* 按鈕容器（左右並排） */
+        .button-container { display: flex; justify-content: center; gap: 20px; margin-top: 20px; }
+
+        /* 模擬視窗樣式設定 */
+        .fake-window {
+            position: fixed; /* 固定在隨機位置 */
+            background: #1e1e1e; /* 黑色背景 */
+            color: #ffffff; /* 白色文字 */
+            border-radius: 8px; /* 視窗圓角 */
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); /* 視窗陰影 */
+            z-index: 9999; /* 顯示在最上層 */
+            font-family: 'SF Mono', 'Consolas', monospace; /* 程式碼字體 */
+            overflow: hidden; /* 隱藏超出內容 */
+            pointer-events: none; /* 防止影響點擊 */
+        }
+
+        /* Mac 風格紅黃綠標題列 */
+        .win-header-mac { background: #333; padding: 8px; display: flex; gap: 6px; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; }
+        .red { background: #ff5f56; }
+        .yellow { background: #ffbd2e; }
+        .green { background: #27c93f; }
+
+        /* Windows 風格標題列 */
+        .win-header-win {
+            background: #000; color: white; padding: 5px 10px; font-size: 12px;
+            border-bottom: 1px solid #444; display: flex; justify-content: space-between;
+        }
+
+        /* 視窗內容區 */
+        .win-content { padding: 15px; font-size: 14px; text-align: left; }
+
+        /* 隱藏專用 class */
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div class="big-heart">❤</div>
+
+    <div class="container" id="main-container">
+        <h1 id="title">育華，我想和你說...</h1>
+        <button id="btn-start" onclick="startConfession()">繼續</button>
+        <div id="message"></div>
+        <button id="btn-next" class="hidden" onclick="showFinal()">繼續</button>
+
+        <div id="final-section" class="hidden">
+            <h1 id="final-title">我對你非常有感覺！<br>請和我交往吧！</h1>
+            <div class="button-container">
+                <button id="btn-yes" onclick="sayYes()">我願意</button>
+                <button id="btn-no" class="btn-no hidden" onclick="sayNo()">拒絕</button>
+            </div>
+            <div id="message-no" style="color:#e0e0e0; margin-top: 20px;"></div>
+        </div>
+    </div>
+
+    <script>
+        /* 告白文字內容 */
+        const confessionText = "從那一晚開始， \n我的目光就無法從你身上移開。\n喜歡你的笑容，喜歡你的溫柔， 喜歡你的單純 \n雖然你常常負面情緒大於正面 ...\n所以\n未來的日子裡，\n我想一直陪在你身邊，照顧你。";
+        let i = 0; /* 字元索引 */
+        let speed = 100; /* 打字速度 */
+
+        /* 按下第一個繼續按鈕後的函式 */
+        function startConfession() {
+            document.getElementById("btn-start").classList.add("hidden"); /* 隱藏自己 */
+            typeWriter(); /* 開始打字機 */
+        }
+
+        /* 打字機效果邏輯 */
+        function typeWriter() {
+            if (i < confessionText.length) {
+                let char = confessionText.charAt(i); /* 取得當前字元 */
+                document.getElementById("message").innerHTML += (char === '\n') ? "<br>" : char; /* 處理換行 */
+                i++;
+                setTimeout(typeWriter, speed); /* 遞迴呼叫 */
+            } else {
+                document.getElementById("btn-next").classList.remove("hidden"); /* 顯示下一個按鈕 */
+            }
+        }
+
+        /* 顯示最後告白畫面 */
+        function showFinal() {
+            document.getElementById("message").classList.add("hidden"); /* 隱藏告白文 */
+            document.getElementById("btn-next").classList.add("hidden"); /* 隱藏按鈕 */
+            document.getElementById("final-section").classList.remove("hidden"); /* 顯示選擇區 */
+            document.getElementById("btn-no").classList.remove("hidden"); /* 顯示拒絕按鈕 */
+        }
+
+        /* 接受告白 */
+        function sayYes() {
+            document.getElementById("btn-yes").innerText = "太棒了！❤❤❤"; /* 改變文字 */
+            document.getElementById("btn-yes").style.backgroundColor = "#4CAF50"; /* 變綠色 */
+            document.getElementById("btn-no").classList.add("hidden"); /* 隱藏拒絕按鈕 */
+            triggerConfetti(); /* 噴花 */
+        }
+
+        /* 拒絕告白 */
+        function sayNo() {
+            document.body.classList.add("rejected"); /* 背景變暗 */
+            document.getElementById("btn-yes").classList.add("hidden"); /* 隱藏接受按鈕 */
+            document.getElementById("final-title").innerHTML = "......"; /* 標題沈默 */
+            
+            let noBtn = document.getElementById("btn-no");
+            noBtn.innerText = "好吧..."; /* 文字改變 */
+            noBtn.style.backgroundColor = "#424242"; /* 變成更深灰色 */
+            noBtn.onclick = triggerInfiniteCollapse; /* 點擊後噴發視窗 */
+            document.getElementById("message-no").innerText = "心碎的聲音... 點擊按鈕離開。";
+        }
+
+        /* 偵測裝置作業系統 */
+        function getOS() {
+            const userAgent = window.navigator.userAgent;
+            if (/iPad|iPhone|iPod/.test(userAgent)) return 'iOS';
+            if (/Android/.test(userAgent)) return 'Android';
+            if (/Macintosh/.test(userAgent)) return 'Mac';
+            return 'Windows';
+        }
+
+        /* 觸發崩潰效果 */
+        function triggerInfiniteCollapse() {
+            document.getElementById("main-container").style.opacity = "0.2"; /* 背景變淡 */
+            const os = getOS(); /* 判斷系統 */
+            let count = 0; /* 視窗計數 */
+            let maxWindows = (os === 'iOS' || os === 'Android') ? 20 : 40; /* 手機噴少一點避免閃退 */
+
+            /* 設定定時器連續噴發視窗 */
+            let interval = setInterval(() => {
+                spawnWindow(os); /* 產生視窗 */
+                count++;
+                if (count >= maxWindows) {
+                    clearInterval(interval); /* 停止噴發 */
+                    setTimeout(() => {
+                        document.body.innerHTML = ""; /* 清空畫面 */
+                        document.body.style.backgroundColor = "#000"; /* 畫面全黑 */
+                    }, 1200);
+                }
+            }, 80);
+        }
+
+        /* 產生模擬系統報錯視窗 */
+        function spawnWindow(os) {
+            const win = document.createElement('div'); /* 建立 div */
+            win.className = 'fake-window'; /* 套用樣式 */
+            
+            const width = (os === 'iOS' || os === 'Android') ? 250 : 350; /* 設定寬度 */
+            const x = Math.random() * (window.innerWidth - width); /* 隨機 X 位置 */
+            const y = Math.random() * (window.innerHeight - 150); /* 隨機 Y 位置 */
+            win.style.width = width + 'px';
+            win.style.left = x + 'px';
+            win.style.top = y + 'px';
+
+            /* 根據系統給予不同內容 */
+            if (os === 'Mac' || os === 'iOS') {
+                win.innerHTML = `
+                    <div class="win-header-mac"><div class="dot red"></div><div class="dot yellow"></div><div class="dot green"></div></div>
+                    <div class="win-content">Kernel Panic: System Failure<br>Reason: Heart_Broken<br>Status: Disconnected</div>
+                `;
+            } else {
+                win.innerHTML = `
+                    <div class="win-header-win"><span>C:\\Windows\\system32\\cmd.exe</span><span>✕</span></div>
+                    <div class="win-content">ERROR: 0x8004210B<br>MESSAGE: LOVE_NOT_FOUND<br>Shutting down...</div>
+                `;
+            }
+            document.body.appendChild(win); /* 加入頁面 */
+        }
+
+        /* 噴花特效邏輯 */
+        function triggerConfetti() {
+            var duration = 5 * 1000;
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+            function randomInRange(min, max) { return Math.random() * (max - min) + min; }
+            var interval = setInterval(function() {
+                var timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) return clearInterval(interval);
+                var particleCount = 50 * (timeLeft / duration);
+                /* 左側噴發 */
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 }, colors: ['#ff0000', '#ffc0cb', '#ff69b4'] }));
+                /* 右側噴發 */
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 }, colors: ['#ff0000', '#ffc0cb', '#ff69b4'] }));
+            }, 250);
+        }
+    </script>
+</body>
+</html>
